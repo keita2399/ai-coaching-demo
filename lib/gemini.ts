@@ -1,7 +1,13 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenAI } from '@google/genai';
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
+const useVertex = process.env.GEMINI_BACKEND === 'vertex';
 
-export function getGeminiModel(modelName = "gemini-2.5-flash") {
-  return genAI.getGenerativeModel({ model: modelName });
-}
+export const ai = useVertex
+  ? new GoogleGenAI({
+      vertexai: true,
+      project: process.env.GOOGLE_CLOUD_PROJECT,
+      location: process.env.GOOGLE_CLOUD_LOCATION,
+    })
+  : new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
+export const GEMINI_MODEL = process.env.GEMINI_MODEL ?? 'gemini-3.5-flash';

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getGeminiModel } from "@/lib/gemini";
+import { ai, GEMINI_MODEL } from "@/lib/gemini";
 
 function extractMimeType(dataUrl: string): string {
   const match = dataUrl.match(/^data:(image\/\w+);base64,/);
@@ -17,7 +17,6 @@ export async function POST(req: NextRequest) {
     const mimeType = extractMimeType(imageBase64);
     const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, "");
 
-    const model = getGeminiModel();
     const prompt = `あなたは健康コーチングプログラムの審査AIです。
 添付された書類（申し込み書）の画像を読み取り、以下のJSON形式で返してください。
 
@@ -38,15 +37,20 @@ decisionの判定基準:
 
 JSON以外の文字は一切返さないでください。`;
 
-    const imagePart = {
-      inlineData: {
-        data: base64Data,
-        mimeType: mimeType as "image/jpeg" | "image/png" | "image/webp",
-      },
-    };
+    const res = await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: [
+        {
+          role: "user",
+          parts: [
+            { text: prompt },
+            { inlineData: { data: base64Data, mimeType: mimeType } },
+          ],
+        },
+      ],
+    });
 
-    const result = await model.generateContent([prompt, imagePart]);
-    const text = result.response.text().trim();
+    const text = res.text?.trim() ?? "";
     const cleaned = text.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
     const parsed = JSON.parse(cleaned);
 

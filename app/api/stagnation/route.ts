@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getGeminiModel } from "@/lib/gemini";
+import { ai, GEMINI_MODEL } from "@/lib/gemini";
 
 export async function POST(req: NextRequest) {
   try {
     const { history, user } = await req.json();
 
-    const model = getGeminiModel();
     const historyText = JSON.stringify(history);
 
     const prompt = `あなたは健康コーチングAIです。ユーザーの過去14日間の体重推移を分析し、
@@ -33,8 +32,12 @@ ${historyText}
 
 JSON以外は返さないでください。`;
 
-    const result = await model.generateContent(prompt);
-    const text = result.response.text().trim();
+    const res = await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+    });
+
+    const text = res.text?.trim() ?? "";
     const cleaned = text.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
     const parsed = JSON.parse(cleaned);
 
